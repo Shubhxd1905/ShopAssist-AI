@@ -1,0 +1,437 @@
+{
+  "id": "ShopAssistChat01",
+  "name": "ShopAssist AI Customer Support",
+  "active": false,
+  "nodes": [
+    {
+      "id": "shopassist-1",
+      "name": "Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopassist-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8a3706ce-5d34-4808-819d-da7662739420"
+    },
+    {
+      "id": "shopassist-2",
+      "name": "Prepare Chat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? {};\nconst { requestId, sessionId } = body;\nconst message = typeof body.message === 'string' ? body.message.trim() : '';\nconst contactEmail = typeof body.contactEmail === 'string' ? body.contactEmail.trim() : '';\nconst isId = (value) => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);\nconst invalid = !isId(requestId) || !isId(sessionId) || !message || message.length > 1000 ||\n  contactEmail.length > 254 || (contactEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail));\n\nif (invalid) {\n  return [{ json: {\n    valid: false,\n    statusCode: 400,\n    body: { error: 'Enter a message of 1 to 1,000 characters and check any email address.' },\n  } }];\n}\n\nconst faqs = [\n  {\n    \"id\": \"faq001\",\n    \"topic\": \"Orders\",\n    \"question\": \"How can I track my order?\",\n    \"answer\": \"Enter your order ID in the order-tracking section to check your shipment status.\"\n  },\n  {\n    \"id\": \"faq002\",\n    \"topic\": \"Refunds\",\n    \"question\": \"What is your refund policy?\",\n    \"answer\": \"Sample policy: Eligible purchases can be refunded within 30 days.\"\n  },\n  {\n    \"id\": \"faq003\",\n    \"topic\": \"Returns\",\n    \"question\": \"How can I return a product?\",\n    \"answer\": \"Sample policy: Contact customer support to initiate a return within 30 days.\"\n  },\n  {\n    \"id\": \"faq004\",\n    \"topic\": \"Payments\",\n    \"question\": \"What payment methods are accepted?\",\n    \"answer\": \"Sample policy: UPI, debit cards, credit cards and net banking are accepted.\"\n  },\n  {\n    \"id\": \"faq005\",\n    \"topic\": \"Delivery\",\n    \"question\": \"How long does delivery take?\",\n    \"answer\": \"Sample policy: Standard delivery usually takes 3–7 business days.\"\n  },\n  {\n    \"id\": \"faq006\",\n    \"topic\": \"Cancellation\",\n    \"question\": \"How can I cancel my order?\",\n    \"answer\": \"Sample policy: Contact support to request cancellation before dispatch.\"\n  },\n  {\n    \"id\": \"faq007\",\n    \"topic\": \"Account\",\n    \"question\": \"How can I reset my password?\",\n    \"answer\": \"Select Forgot Password on the login page and follow the instructions.\"\n  },\n  {\n    \"id\": \"faq008\",\n    \"topic\": \"Orders\",\n    \"question\": \"Can I change my delivery address?\",\n    \"answer\": \"Sample policy: Contact support before your order is dispatched to request an address change.\"\n  },\n  {\n    \"id\": \"faq009\",\n    \"topic\": \"Payments\",\n    \"question\": \"Is cash on delivery available?\",\n    \"answer\": \"Sample policy: Cash on delivery availability depends on the delivery location.\"\n  },\n  {\n    \"id\": \"faq010\",\n    \"topic\": \"Support\",\n    \"question\": \"How can I contact customer support?\",\n    \"answer\": \"You can contact our sample support team at support@shopassist.com.\"\n  }\n];\nconst normalized = message.toLowerCase().replace(/[.!?]+$/, '').trim();\nlet selection = null;\nif (/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(normalized)) {\n  selection = 'greeting';\n} else if (/^(thanks|thank you|many thanks|thank you very much)$/.test(normalized)) {\n  selection = 'thanks';\n} else if (/^(human support|human agent|live agent|real person)$/.test(normalized) ||\n  /^(?:please )?(?:(?:i (?:want|need) to|can i) )?(?:talk|speak|connect me) (?:to|with) (?:a|an) (?:human|person|agent)(?: please)?$/.test(normalized)) {\n  selection = 'human';\n}\n\nreturn [{ json: { valid: true, requestId, sessionId, message, contactEmail, faqs, selection } }];\n"
+      }
+    },
+    {
+      "id": "shopassist-3",
+      "name": "Valid Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Valid Request?",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "shopassist-4",
+      "name": "Needs AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Needs AI?",
+              "leftValue": "={{ $json.selection === null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "shopassist-5",
+      "name": "Classify with AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/internal/model",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $json.message, faqs: $json.faqs }) }}",
+        "options": {
+          "timeout": 16000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "shopassist-6",
+      "name": "Choose FAQ or Escalate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const { requestId, sessionId, message, contactEmail, faqs, selection } = $('Prepare Chat').first().json;\nconst modelSelection = selection ?? $input.first().json.selection;\nconst faq = faqs.find(({ id }) => id === modelSelection);\nconst canned = {\n  greeting: 'Hello! Ask me about ShopAssist orders, refunds, returns, or payments.',\n  thanks: 'You’re welcome. I’m here if you have another ShopAssist question.',\n};\nconst reply = faq?.answer ?? (selection && Object.hasOwn(canned, selection) ? canned[selection] : null);\nconst reason = reply ? null\n  : modelSelection === 'human' ? 'human_requested'\n  : modelSelection === 'unknown' ? 'no_matching_faq'\n  : 'model_unavailable';\nconst ticketId = reason ? 'SA-' + requestId.toUpperCase() : null;\n\nreturn [{ json: {\n  requestId, sessionId, message, contactEmail,\n  status: reason ? 'escalated' : 'answered',\n  reason,\n  faqId: faq?.id ?? null,\n  ticketId,\n  reply: reply ?? (reason === 'human_requested'\n    ? 'I’ve queued your message for our support team.'\n    : 'I couldn’t answer this from the help center. I’ve queued your message for support.'),\n} }];\n"
+      }
+    },
+    {
+      "id": "shopassist-7",
+      "name": "Save Conversation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/internal/store",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 4000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "shopassist-8",
+      "name": "Needs Support Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Needs Support Alert?",
+              "leftValue": "={{ $json.notify === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "shopassist-9",
+      "name": "Send Support Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/internal/notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requestId: $json.body.requestId }) }}",
+        "options": {
+          "timeout": 6500
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "shopassist-10",
+      "name": "Format Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const { statusCode, body } = $input.first().json;\nif (Number.isInteger(statusCode) && body && typeof body === 'object') {\n  return [{ json: { statusCode, body } }];\n}\nreturn [{ json: {\n  statusCode: 503,\n  body: { error: 'Chat support is temporarily unavailable. Please try again.' },\n} }];\n"
+      }
+    },
+    {
+      "id": "shopassist-11",
+      "name": "Respond to Chat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2200,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      }
+    },
+    {
+      "id": "shopassist-12",
+      "name": "Every Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        370
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopassist-13",
+      "name": "Retry Queued Alerts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        370
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3081/internal/retry-alerts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Chat": {
+      "main": [
+        [
+          {
+            "node": "Valid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Request?": {
+      "main": [
+        [
+          {
+            "node": "Needs AI?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs AI?": {
+      "main": [
+        [
+          {
+            "node": "Classify with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Choose FAQ or Escalate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify with AI": {
+      "main": [
+        [
+          {
+            "node": "Choose FAQ or Escalate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose FAQ or Escalate": {
+      "main": [
+        [
+          {
+            "node": "Save Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Conversation": {
+      "main": [
+        [
+          {
+            "node": "Needs Support Alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Support Alert?": {
+      "main": [
+        [
+          {
+            "node": "Send Support Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Support Alert": {
+      "main": [
+        [
+          {
+            "node": "Format Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Result": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Minute": {
+      "main": [
+        [
+          {
+            "node": "Retry Queued Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

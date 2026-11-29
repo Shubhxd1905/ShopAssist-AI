@@ -1,0 +1,11 @@
+id,topic,question,answer
+"faq001","Orders","How can I track my order?","Enter your order ID in the order-tracking section to check your shipment status."
+"faq002","Refunds","What is your refund policy?","Sample policy: Eligible purchases can be refunded within 30 days."
+"faq003","Returns","How can I return a product?","Sample policy: Contact customer support to initiate a return within 30 days."
+"faq004","Payments","What payment methods are accepted?","Sample policy: UPI, debit cards, credit cards and net banking are accepted."
+"faq005","Delivery","How long does delivery take?","Sample policy: Standard delivery usually takes 3–7 business days."
+"faq006","Cancellation","How can I cancel my order?","Sample policy: Contact support to request cancellation before dispatch."
+"faq007","Account","How can I reset my password?","Select Forgot Password on the login page and follow the instructions."
+"faq008","Orders","Can I change my delivery address?","Sample policy: Contact support before your order is dispatched to request an address change."
+"faq009","Payments","Is cash on delivery available?","Sample policy: Cash on delivery availability depends on the delivery location."
+"faq010","Support","How can I contact customer support?","You can contact our sample support team at support@shopassist.com."

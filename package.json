@@ -1,0 +1,16 @@
+{
+  "name": "shopassist-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13 <25" },
+  "scripts": {
+    "build": "npm --prefix frontend run build",
+    "workflow": "node scripts/generate-workflow.mjs",
+    "start": "node --env-file-if-exists=.env scripts/run.mjs",
+    "demo": "node scripts/run.mjs --demo",
+    "test": "node --test scripts/integration.test.mjs",
+    "tickets": "node --env-file-if-exists=.env scripts/tickets.mjs"
+  },
+  "dependencies": { "n8n": "2.49.8" }
+}
