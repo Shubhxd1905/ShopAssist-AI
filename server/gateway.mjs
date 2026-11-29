@@ -34,7 +34,7 @@ async function readJson(request) {
   throw Object.assign(new Error('Send a JSON object.'), { statusCode: 400 });
 }
 
-function listen(server, port) {
+function listen(server, port, host = '127.0.0.1') {
   server.requestTimeout = 15000;
   server.headersTimeout = 10000;
   return new Promise((resolve, reject) => {
@@ -173,8 +173,8 @@ export async function startGateway(config) {
   });
 
   try {
-    await listen(internal, config.internalPort);
-    await listen(publicServer, config.publicPort);
+  await listen(internal, config.internalPort);
+await listen(publicServer, config.publicPort, '0.0.0.0');
   } catch (error) {
     internal.close();
     db.close();

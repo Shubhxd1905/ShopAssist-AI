@@ -16,7 +16,7 @@ export function readConfig(demo, overrides = {}) {
     apiKey: env.AI_API_KEY || '',
     model: env.AI_MODEL || undefined,
     slackUrl: env.SUPPORT_SLACK_WEBHOOK_URL || '',
-    publicPort: Number(env.SHOPASSIST_PORT || 3080),
+    publicPort: Number(env.PORT || env.SHOPASSIST_PORT || 3080),
     internalPort: Number(env.SHOPASSIST_INTERNAL_PORT || 3081),
     n8nPort: Number(env.SHOPASSIST_N8N_PORT || 5678),
     dataDir: resolve(root, env.SHOPASSIST_DATA_DIR || (demo ? '.shopassist/demo' : '.shopassist/live')),
