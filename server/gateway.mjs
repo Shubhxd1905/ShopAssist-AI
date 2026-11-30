@@ -39,7 +39,7 @@ function listen(server, port, host = '127.0.0.1') {
   server.headersTimeout = 10000;
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', resolve);
+   server.listen(port, host, resolve);
   });
 }
 
