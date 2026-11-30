@@ -59,6 +59,7 @@ export async function startApp(config, fixtures, log = () => {}) {
   for (const key of ['AI_API_KEY', 'SUPPORT_SLACK_WEBHOOK_URL']) delete childEnv[key];
   Object.assign(childEnv, {
     N8N_USER_FOLDER: dataDir,
+    NODE_OPTIONS: '--max-old-space-size=384',
     N8N_PORT: String(n8nPort),
     N8N_HOST: '127.0.0.1',
     N8N_LISTEN_ADDRESS: '127.0.0.1',
